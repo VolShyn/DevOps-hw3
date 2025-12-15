@@ -1,0 +1,24 @@
+# ConfigMaps decouple configuration from container images, making applications
+# more portable. They can be consumed as environment variables, command-line
+# arguments, or as configuration files in a volume.
+# stored here are:
+#   - app settings (ports, feature flags, urls)
+#   - config files (nginx.conf, app.properties)
+#   - all non-sensitive data only (other in secrets)
+
+apiVersion: v1 # just version
+kind: ConfigMap
+metadata:
+  name: fastapi-config # name used to reference this particular configmap
+  labels:
+    app: fastapi # for organizing resources
+
+# data: Key-value pairs of configuration
+
+# all values must be strings. Numbers need quotes: "8000" not 8000
+# these will be injected as environment variables into Pods
+
+data:
+  PORT: "8000" # standard port used by uvicorn
+  # LOG_LEVEL: "info" # recently used such approach in the real project
+  # DEBUG: "false" # this one too

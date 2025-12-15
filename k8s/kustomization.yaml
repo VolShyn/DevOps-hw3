@@ -1,0 +1,33 @@
+# is a built-in tool for customizing Kubernetes configs
+# It allows you to:
+#   - Organize multiple YAML files into a single deployable unit
+#   - Add common labels, annotations, and prefixes
+#   - Create environment-specific overlays (dev, staging, prod)
+#   - Patch resources without modifying original files
+#
+# Usage:
+#   kubectl apply -k k8s/              # Apply all resources
+#   kubectl kustomize k8s/             # Preview generated YAML
+#   kubectl delete -k k8s/             # Delete all resources
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# namespace: def namespace for all resources
+# resources will be deployed to this namespace unless overridden
+# so we create namespace first: kubectl create namespace my-app
+
+namespace: default
+
+# Order matters! dependencies should come first
+resources:
+  - configmap.yaml
+  - secret.yaml
+  - deployment.yaml
+  - service.yaml # net access
+
+labels:
+  - pairs:
+      app: fastapi
+      version: v1
+    includeSelectors: true

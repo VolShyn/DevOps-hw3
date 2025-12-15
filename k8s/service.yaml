@@ -1,0 +1,62 @@
+# this is a stable network endpoint for accessing pods
+
+# pods are ephemeral - they come and go, and their IPs change
+# A service provides:
+#   - Stable DNS name (fastapi-service.default.svc.cluster.local)
+#   - Stable IP address (ClusterIP)
+#   - Load balancing across all matching pods
+#   - Service discovery for other applications
+#
+# without a service, you'd need to track individual pod IPs (impossible!)
+
+apiVersion: v1 # API version for Service resource
+kind: Service # Resource type
+metadata:
+  name: fastapi-service # Service name (becomes DNS name)
+  labels:
+    app: fastapi # Labels for organizing/selecting
+
+# specification
+spec:
+  # ClusterIP (default):
+  #   - Internal IP only, accessible within cluster
+  #   - Use for internal microservice communication
+  #   - DNS: fastapi-service.default.svc.cluster.local
+  #
+  # NodePort:
+  #   - Exposes on each Node's IP at a static port (30000-32767)
+  #   - Accessible from outside: <NodeIP>:<NodePort>
+  #   - Good for development, not recommended for production
+  #
+  # LoadBalancer (this one used in clouds as I see)
+  #   - Creates external load balancer (cloud provider)
+  #   - Gets public IP address
+  #   - Use for production external access
+  #
+  # ExternalName:
+  #   - Maps to external DNS name (no proxying)
+  #   - Use for external services
+
+  type: ClusterIP # how the service is exposed
+
+  # Service routes traffic to ALL pods matching these labels
+  # This is the connection between Service and Deployment
+  # Must match the labels on your pods (from Deployment template)
+
+  # which pods receive traffic from this Service
+  selector:
+    app: fastapi # routes to pods with label app=fastapi
+
+  ports:
+    - name: http # required for multiple ports
+      port: 80 # what clients connect to
+      targetPort: 8000 # where traffic goes
+      protocol: TCP
+# from within the cluster:
+#   curl http://fastapi-service                     # same namespace
+#   curl http://fastapi-service.default             # with namespace
+#   curl http://fastapi-service.default.svc.cluster.local  # full DNS
+#
+# from the outside (if type: LoadBalancer):
+#   curl http://<external-ip>
+#

@@ -1,0 +1,100 @@
+# A Deployment provides declarative updates (device autonomously works
+# to achieve that state, reporting back) for pods
+# It ensures the desired number of pods are running and handles:
+#   - Rolling updates (zero-downtime deployments)
+#   - Rollbacks to previous versions
+#   - Scaling up/down
+#   - Self-healing (restarts failed pods)
+#
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi # deployment name (used in kubectl commands)
+  labels:
+    app: fastapi
+
+# desired state of the deployment
+
+spec:
+  replicas: 2
+
+  # this is how the Deployment knows which pods belong to it
+  selector:
+    matchLabels:
+      app: fastapi # must match pod labels
+
+  # template: blueprint for creating pods
+
+  # this is a pod specification nested inside the deployment
+  # every pod created by this dep will use this template
+
+  template:
+    metadata:
+      labels:
+        app: fastapi # labels applied to each pod
+
+    # what runs inside each pods
+    spec:
+      # containers: list of containers in this pod
+
+      # usually, one container => one pod, but sidecars are common
+      # (logging, proxies, etc.)
+
+      containers:
+        - name: fastapi
+          # format: registry/repository:tag
+          image: fastapi-application:latest # docker image to run
+          imagePullPolicy: IfNotPresent # when to pull the image
+
+          # ports exposed
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+
+          envFrom:
+            - configMapRef:
+                name: fastapi-config
+            - secretRef:
+                name: fastapi-secret
+
+          # requests: guaranteed minimum (used for scheduling)
+          # limits: max allowed (container killed if exceeded for memory)
+          # CPU: 1000m = 1 CPU core, 100m = 0.1 core
+          # Memory: Mi = mebibytes, Gi = gibibytes
+
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m" # (0.1 cores)
+            limits:
+              memory: "1024Mi" # OOMKilled if exceeded
+              cpu: "500m" # throttled if exceeded
+
+          # livenessProbe: Is the container alive?
+
+          # healthcheck in SECONDS (different types, http, tcp e.t.c)
+          livenessProbe:
+            httpGet:
+              path: / # endpoint to check
+              port: 8000 # port to check
+            initialDelaySeconds: 10 # wait before first check
+            periodSeconds: 10 # how often to check
+            timeoutSeconds: 5 # timeout for each check
+            failureThreshold: 3 # failure before restart, retries, not in seconds =)
+
+          # check if ready to receieve the traffic
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # If this fails, pod is REMOVED from service endpoints
+          # (no traffic routed to it, but container keeps running)
+          # Use for startup time or temporary unavailability
+
+      # if something wrong with the container, what should we do? Restart!
+      restartPolicy: Always
